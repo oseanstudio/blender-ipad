@@ -11,6 +11,8 @@ See 'release/text/readme.html' for the end user read-me.
 Blender
 =======
 
+The `ipad-native` branch contains the iPad device build and test instructions. [Start with the iPad project guide](../doc/ipad/README.md).
+
 Blender is the free and open source 3D creation suite.
 It supports the entirety of the 3D pipeline—modeling, rigging, animation, simulation, rendering, compositing,
 motion tracking and video editing.

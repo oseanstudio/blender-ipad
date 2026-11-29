@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+set -euo pipefail
+
+fail() {
+  echo "$*" >&2
+  exit 1
+}
+
+if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 ]]; then
+  fail "An Apple Silicon Mac with Xcode is required for the iPad device build."
+fi
+
+source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$source_dir"
+build_dir="$source_dir/../build_ios"
+bundle_identifier="${BLENDER_IOS_BUNDLE_IDENTIFIER:-studio.osean.blender.ipad}"
+
+case "${1:-build}" in
+  configure|build) action="${1:-build}" ;;
+  *) fail "Usage: bash build_files/utils/build_ipad.sh [configure|build]" ;;
+esac
+
+command -v cmake >/dev/null || fail "Install CMake and add it to PATH."
+git lfs version
+xcodebuild -version
+sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+echo "iPhoneOS SDK $sdk_version"
+[[ "${sdk_version%%.*}" -ge 26 ]] || fail "Use Xcode with the iPhoneOS 26 SDK or later."
+xcrun --sdk iphoneos --find metal
+df -h "$source_dir"
+git log -1 --format='Blender source %H'
+
+upstream_url="https://projects.blender.org/blender/blender.git"
+git -c remote.blender-assets.url="$upstream_url" lfs pull blender-assets
+[[ "$(wc -c < release/datafiles/startup.blend)" -gt 1024 ]] ||
+  fail "Blender's startup.blend is still a Git LFS pointer."
+
+for library in lib/macos_arm64 lib/ios_arm64; do
+  GIT_LFS_SKIP_SMUDGE=1 git submodule update --init --checkout --depth=1 -- "$library"
+  [[ "$(git -C "$library" rev-parse HEAD)" == "$(git rev-parse "HEAD:$library")" ]] ||
+    fail "$library is at a different revision from the source gitlink."
+  git -C "$library" lfs pull origin
+done
+git submodule status -- lib/macos_arm64 lib/ios_arm64
+
+sign_install=OFF
+if [[ "$action" == build ]]; then
+  sign_install=ON
+fi
+cmake -S "$source_dir" -B "$build_dir" -G Xcode \
+  -DAPPLE_TARGET_DEVICE=ios \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX="$build_dir/package" \
+  -DBLENDER_IOS_BUNDLE_IDENTIFIER="$bundle_identifier" \
+  -DBLENDER_IOS_SKIP_INSTALL_SIGNING="$sign_install" \
+  -DWITH_IOS_INCREASED_MEMORY_LIMIT="${WITH_IOS_INCREASED_MEMORY_LIMIT:-OFF}"
+
+project="$build_dir/Blender.xcodeproj"
+if [[ "$action" == configure ]]; then
+  echo "Open $project in Xcode to sign and run the iPad app."
+  exit 0
+fi
+
+# The install target builds the macOS cross tools, the iPad executable and its runtime assets.
+xcodebuild -project "$project" -target install -configuration Release -sdk iphoneos \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+app="$build_dir/package/Blender.app"
+python3 build_files/utils/verify_ipad_bundle.py "$app" "$bundle_identifier"
+echo "Unsigned iPad build: $app"
