@@ -2,6 +2,8 @@
 
 This project follows Blender's official `ios` branch at `a1de44dd54af75a4c8c4a29a5fed2a1334a87446` (5.1.2). It builds an iPad-only ARM64 app with an iPadOS 17.0 deployment target. The project uses UIKit scenes on every supported OS and reads scene geometry through the newer UIKit API on iPadOS 26 and later.
 
+The official 5.1.2 source expects Python 3.13. The pinned iOS library pack currently contains Python 3.11. Use the [device-test branch](https://github.com/oseanstudio/blender-ipad/tree/ipad17-device-test) for the first iPadOS 17 build while the 5.1.2 library build is tracked.
+
 [Implementation plan](PLAN.md) · [Upstream issue and design tracker](UPSTREAM.md)
 
 ## Build on an Apple Silicon Mac

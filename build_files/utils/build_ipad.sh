@@ -32,18 +32,28 @@ xcrun --sdk iphoneos --find metal
 df -h "$source_dir"
 git log -1 --format='Blender source %H'
 
+for library in lib/ios_arm64 lib/macos_arm64; do
+  GIT_LFS_SKIP_SMUDGE=1 git submodule update --init --checkout --depth=1 -- "$library"
+  [[ "$(git -C "$library" rev-parse HEAD)" == "$(git rev-parse "HEAD:$library")" ]] ||
+    fail "$library is at a different revision from the source gitlink."
+done
+git submodule status -- lib/ios_arm64 lib/macos_arm64
+
+python_version="$(sed -nE 's/^set\(PYTHON_VERSION ([0-9]+\.[0-9]+)\..*/\1/p' \
+  build_files/build_environment/cmake/versions.cmake)"
+[[ -n "$python_version" ]] || fail "Could not determine Blender's Python version."
+[[ -f "lib/ios_arm64/python/lib/libpython$python_version.a" ]] ||
+  fail "The pinned iOS library pack does not contain Python $python_version."
+[[ -f "lib/macos_arm64/python/bin/python$python_version" ]] ||
+  fail "The pinned macOS library pack does not contain the Python $python_version build tool."
+
 upstream_url="https://projects.blender.org/blender/blender.git"
 git -c remote.blender-assets.url="$upstream_url" lfs pull blender-assets
 [[ "$(wc -c < release/datafiles/startup.blend)" -gt 1024 ]] ||
   fail "Blender's startup.blend is still a Git LFS pointer."
-
 for library in lib/macos_arm64 lib/ios_arm64; do
-  GIT_LFS_SKIP_SMUDGE=1 git submodule update --init --checkout --depth=1 -- "$library"
-  [[ "$(git -C "$library" rev-parse HEAD)" == "$(git rev-parse "HEAD:$library")" ]] ||
-    fail "$library is at a different revision from the source gitlink."
   git -C "$library" lfs pull origin
 done
-git submodule status -- lib/macos_arm64 lib/ios_arm64
 
 sign_install=OFF
 if [[ "$action" == build ]]; then

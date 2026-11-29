@@ -7,6 +7,7 @@ Reviewed the complete [Apple iPad / iOS issue](https://projects.blender.org/blen
 - [ ] Reproduce the iPad CMake/Xcode build and simplify the command-line path. [#142345](https://projects.blender.org/blender/blender/issues/142345) · [official build instructions](https://projects.blender.org/blender/blender/issues/142345#issuecomment-1643375) · [simulator dependencies and build](https://projects.blender.org/blender/blender/pulls/143389) · [host-tools follow-up](https://projects.blender.org/blender/blender/pulls/144022)
 - [ ] Audit disabled USD, Audaspace, Hydra, Python zstandard, and Cycles OSL. [#144018](https://projects.blender.org/blender/blender/issues/144018)
 - [ ] Integrate with a build bot. Prove the GitHub build separately from upstream build-bot integration.
+- [ ] Rebuild and validate the 5.1.2 iOS library pack. The official source requires Python 3.13 and its pinned iOS pack contains Python 3.11. The device-test branch uses the preceding official 5.0-alpha snapshot with its matching library pair.
 - [ ] Replace hardcoded 2× UI scaling with validated behavior across sizes and scales.
 - [ ] Avoid the save prompt when opening a file on a cold launch.
 - [ ] Guard Save when the original location cannot be safely written. Explain why and expose Save As.
