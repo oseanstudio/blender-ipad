@@ -1810,11 +1810,13 @@ elseif(APPLE)
       ${TARGETDIR_VER}/python/lib
     )
 
-    # Install Python executable.
-    install(
-      PROGRAMS ${PYTHON_EXECUTABLE}
-      DESTINATION ${TARGETDIR_VER}/python/bin
-    )
+    # iOS uses the embedded Python library. The interpreter used for the build is a macOS tool.
+    if(NOT WITH_APPLE_CROSSPLATFORM)
+      install(
+        PROGRAMS ${PYTHON_EXECUTABLE}
+        DESTINATION ${TARGETDIR_VER}/python/bin
+      )
+    endif()
 
     # Needed for `distutils/pip`.
     # Get the last part of the include dir, will be `python{version}{abiflag}`.

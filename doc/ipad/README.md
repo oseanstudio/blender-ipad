@@ -1,6 +1,6 @@
 # Build and test Blender on iPad
 
-This project follows Blender's official `ios` branch at `a1de44dd54af75a4c8c4a29a5fed2a1334a87446` (5.1.2). It builds an iPad-only ARM64 app with an iPadOS 17.0 deployment target. The project uses UIKit scenes on every supported OS and reads scene geometry through the newer UIKit API on iPadOS 26 and later.
+This device-test branch starts at Blender's official `ios` commit `d9b6fe34ddce527d93b97c0bf42ad92cebac4e4e` (5.0 alpha). Its published iPad and Mac build libraries both include the expected Python 3.11. The main project branch tracks the later 5.1.2 code. This branch targets iPadOS 17.0, uses UIKit scenes and reads scene geometry through the newer UIKit API on iPadOS 26 and later.
 
 [Implementation plan](PLAN.md) · [Upstream issue and design tracker](UPSTREAM.md)
 
@@ -9,7 +9,7 @@ This project follows Blender's official `ios` branch at `a1de44dd54af75a4c8c4a29
 Install Xcode with the iOS platform and Metal Toolchain components, CMake, Git LFS, and Python 3. Use Xcode 27 to test the SDK 27 build. Check `xcodebuild -version` and `xcrun --sdk iphoneos --find metal` before configuring.
 
 ```sh
-GIT_LFS_SKIP_SMUDGE=1 git clone --branch ipad-native https://github.com/oseanstudio/blender-ipad.git
+GIT_LFS_SKIP_SMUDGE=1 git clone --branch ipad17-device-test https://github.com/oseanstudio/blender-ipad.git
 cd blender-ipad
 bash build_files/utils/build_ipad.sh
 ```
