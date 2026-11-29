@@ -718,18 +718,8 @@ if(PLATFORM_BUNDLED_LIBRARIES)
   unset(_library_paths)
 endif()
 
-# Same as `CFBundleIdentifier` in Info.plist.
-# IOS_FIXME: Change 'test' back to 'blenderfoundation' before release
-# set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.blenderfoundation.blender")
-
-if(WITH_APPLE_CROSSPLATFORM)
-  if(APPLE_TARGET_IOS)
-    set(CMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
-    set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MACCATALYST NO)
-    set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD NO)
-
-    # Entitlements file reference
-    # `release/ios` is hardcoded since we want to use the same entitlements for both iOS-Simulator and normal iOS builds.
-    set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_SOURCE_DIR}/release/ios/entitlements.plist")
-  endif()
+if(APPLE_TARGET_IOS)
+  set(CMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "2")
+  set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MACCATALYST NO)
+  set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD NO)
 endif()

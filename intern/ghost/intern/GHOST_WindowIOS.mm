@@ -1317,10 +1317,11 @@ typedef struct UserInputEvent {
   _view.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
   _view.autoResizeDrawable = YES;
   _view.contentMode = UIViewContentModeScaleToFill;
-  _view.contentScaleFactor = [[UIScreen mainScreen] scale];
+  UIScreen *screen = GHOST_iosWindowScene().screen;
+  _view.contentScaleFactor = screen.scale;
   /* Set the refresh rate to the screen's maximum. There may be some value in capping
    * this value to preserve battery life (60fps seems to work well). */
-  _view.preferredFramesPerSecond = [UIScreen mainScreen].maximumFramesPerSecond;
+  _view.preferredFramesPerSecond = screen.maximumFramesPerSecond;
   _renderer = [[GHOST_IOSMetalRenderer alloc] initWithMetalKitView:_view];
   if (!_renderer) {
     NSLog(@"Renderer initialization failed");
@@ -1368,29 +1369,11 @@ GHOST_WindowIOS::GHOST_WindowIOS(GHOST_SystemIOS *system_ios,
   [metal_view_ retain];
   GHOST_ASSERT(metal_view_, "metalview not valid");
 
-  /* Create view controller. */
-  UIApplication *app = [UIApplication sharedApplication];
-  GHOST_ASSERT(app, "App not valid");
-  id<UIApplicationDelegate> app_delegate = [app delegate];
-  GHOST_ASSERT(app_delegate, "App not valid");
-
-  GHOSTUIWindow *ghost_rootWindow = nullptr;
-
-  if (full_screen_) {
-    /* Init window at native res. */
-    ghost_rootWindow = [[GHOSTUIWindow alloc] init];
-    [ghost_rootWindow retain];
-    /* Ensure fullscreen. */
-    CGRect rect = [UIScreen mainScreen].bounds;
-    rootWindow.frame = rect;
-  }
-  else {
-    /* Init window at specified size. */
-    ghost_rootWindow = [[GHOSTUIWindow alloc]
-        initWithFrame:CGRectMake(left, bottom, width, height)];
-    [ghost_rootWindow retain];
-    [ghost_rootWindow setClipsToBounds:YES];
-  }
+  /* All GHOST windows, including temporary editors, belong to the same scene. */
+  GHOSTUIWindow *ghost_rootWindow = [[GHOSTUIWindow alloc]
+      initWithWindowScene:GHOST_iosWindowScene()];
+  ghost_rootWindow.frame = CGRectMake(left, bottom, width, height);
+  ghost_rootWindow.clipsToBounds = YES;
 
   rootWindow = (UIWindow *)ghost_rootWindow;
 
