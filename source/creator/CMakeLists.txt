@@ -767,6 +767,7 @@ macro(install_dir from to)
     PATTERN "turtledemo" EXCLUDE                # ./turtledemo
     PATTERN "turtle.py" EXCLUDE                 # ./turtle.py
     PATTERN "wininst*.exe" EXCLUDE              # from distutils, avoid malware false positive
+    ${ARGN}
   )
 endmacro()
 
@@ -1848,11 +1849,18 @@ elseif(APPLE)
 
   # Python.
   if(WITH_PYTHON AND NOT WITH_PYTHON_MODULE AND NOT WITH_PYTHON_FRAMEWORK)
+    set(_python_install_excludes)
+    if(WITH_APPLE_CROSSPLATFORM)
+      # These Python build inputs cannot be signed as iPad app runtime code.
+      list(APPEND _python_install_excludes PATTERN "*.o" EXCLUDE PATTERN "*.a" EXCLUDE)
+    endif()
     # Copy the python libraries into the install directory.
     install_dir(
       ${PYTHON_LIBPATH}/python${PYTHON_VERSION}
       ${TARGETDIR_VER}/python/lib
+      ${_python_install_excludes}
     )
+    unset(_python_install_excludes)
 
     # iOS uses the embedded Python library. The interpreter used for the build is a macOS tool.
     if(NOT WITH_APPLE_CROSSPLATFORM)
