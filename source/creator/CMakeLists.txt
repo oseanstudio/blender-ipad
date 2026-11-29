@@ -1806,6 +1806,10 @@ elseif(APPLE)
   # Python.
   if(WITH_PYTHON AND NOT WITH_PYTHON_MODULE AND NOT WITH_PYTHON_FRAMEWORK)
     set(_python_install_excludes)
+    if(WITH_APPLE_CROSSPLATFORM)
+      # These Python build inputs cannot be signed as iPad app runtime code.
+      list(APPEND _python_install_excludes PATTERN "*.o" EXCLUDE PATTERN "*.a" EXCLUDE)
+    endif()
     if(WITH_APPLE_CROSSPLATFORM AND NOT WITH_PYTHON_INSTALL_NUMPY)
       list(APPEND _python_install_excludes
         PATTERN "site-packages/numpy" EXCLUDE

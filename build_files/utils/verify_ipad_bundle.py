@@ -12,6 +12,20 @@ def require(condition, message):
         raise SystemExit(message)
 
 
+def verify_signable_file(path):
+    require(path.suffix.lower() not in {".o", ".obj", ".a"}, f"Build-only file in app: {path}")
+    with path.open("rb") as file:
+        header = file.read(16)
+    require(not header.startswith((b"!<arch>\n", b"!<thin>\n")), f"Static archive in app: {path}")
+
+    magic = header[:4]
+    if magic in {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xfe\xed\xfa\xce"}:
+        byte_order = "little" if magic[0] in {0xCE, 0xCF} else "big"
+        file_type = int.from_bytes(header[12:16], byte_order)
+        # Mach-O executables, dynamic libraries and loadable bundles can be signed.
+        require(file_type in {2, 6, 8}, f"Unsupported Mach-O file type {file_type} in app: {path}")
+
+
 def verify_device_binary(path, *, main_executable=False):
     archs = subprocess.check_output(["xcrun", "lipo", "-archs", str(path)], text=True)
     require(archs.split() == ["arm64"], f"{path} must have exactly one ARM64 slice")
@@ -45,10 +59,13 @@ def main(app, bundle_identifier):
     require(launch and any(app.rglob(f"{launch}.storyboardc")), "Missing compiled launch storyboard")
     require(any((app / "Assets").glob("*/scripts/startup")), "Missing Blender startup scripts")
     require(any((app / "Assets").glob("*/python/lib/python*/encodings")), "Missing Python standard library")
-    libraries = [
-        path for path in app.rglob("*")
-        if path.is_file() and not path.is_symlink() and path.suffix in {".dylib", ".so"}
-    ]
+    libraries = []
+    for path in app.rglob("*"):
+        if path.is_symlink() or not path.is_file():
+            continue
+        verify_signable_file(path)
+        if path.suffix in {".dylib", ".so"}:
+            libraries.append(path)
     require(libraries, "Missing bundled runtime libraries")
     verify_device_binary(app / info["CFBundleExecutable"], main_executable=True)
     for library in sorted(libraries):
