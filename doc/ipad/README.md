@@ -14,7 +14,11 @@ cd blender-ipad
 bash build_files/utils/build_ipad.sh
 ```
 
-The script pulls Blender assets from Blender Projects, checks out both library revisions recorded in Git, and builds the macOS cross tools and iPad app with Xcode. Its output is `../build_ios/package/Blender.app`. The same build is available on GitHub Actions as **Blender iPad device build**. The workflow uploads the build log and, after successful validation, the unsigned app ZIP.
+The script pulls Blender assets from Blender Projects, checks out both library revisions recorded in Git, and builds the macOS cross tools and iPad app with Xcode. Its output is `../build_ios/package/Blender.app`. The same build is available on GitHub Actions as **Blender iPad device build**. The workflow uploads the build log and, after successful validation, an unsigned IPA.
+
+## First iPadOS 17 test from Windows
+
+Download the IPA from the successful GitHub Actions run. Use AltStore Classic and AltServer for Windows to provision and install the IPA with your Apple Account. Keep the iPad connected for the first install and enable Developer Mode when iPadOS prompts you. Then test the default cube, viewport, object editing, and a save/reopen cycle. This install path needs an on-device test with the full Blender bundle. [AltStore Windows instructions](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) · [Apple Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 
 ## Install a development build
 

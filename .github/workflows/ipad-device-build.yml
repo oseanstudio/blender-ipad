@@ -28,8 +28,10 @@ jobs:
 
       - name: Package unsigned app
         run: |
-          mkdir -p ipad-artifacts
-          ditto -c -k --keepParent ../build_ios/package/Blender.app ipad-artifacts/Blender-iPad-unsigned.zip
+          mkdir -p ipad-artifacts ../build_ios/ipa/Payload
+          ditto ../build_ios/package/Blender.app ../build_ios/ipa/Payload/Blender.app
+          ditto -c -k --keepParent ../build_ios/ipa/Payload ipad-artifacts/Blender-iPad-unsigned.ipa
+          shasum -a 256 ipad-artifacts/Blender-iPad-unsigned.ipa
           git log -1 --format='%H' > ipad-artifacts/source-revision.txt
           git submodule status -- lib/macos_arm64 lib/ios_arm64 >> ipad-artifacts/source-revision.txt
 
