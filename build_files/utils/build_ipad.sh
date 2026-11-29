@@ -48,7 +48,7 @@ python_version="$(sed -nE 's/^set\(PYTHON_VERSION ([0-9]+\.[0-9]+)\..*/\1/p' \
   fail "The pinned macOS library pack does not contain the Python $python_version build tool."
 
 upstream_url="https://projects.blender.org/blender/blender.git"
-git -c remote.blender-assets.url="$upstream_url" lfs pull blender-assets
+git -c remote.blender-assets.url="$upstream_url" lfs pull blender-assets --exclude='tests/**'
 [[ "$(wc -c < release/datafiles/startup.blend)" -gt 1024 ]] ||
   fail "Blender's startup.blend is still a Git LFS pointer."
 for library in lib/macos_arm64 lib/ios_arm64; do
@@ -62,6 +62,7 @@ fi
 cmake -S "$source_dir" -B "$build_dir" -G Xcode \
   -DAPPLE_TARGET_DEVICE=ios \
   -DCMAKE_BUILD_TYPE=Release \
+  -DWITH_GTESTS=OFF \
   -DCMAKE_INSTALL_PREFIX="$build_dir/package" \
   -DBLENDER_IOS_BUNDLE_IDENTIFIER="$bundle_identifier" \
   -DBLENDER_IOS_SKIP_INSTALL_SIGNING="$sign_install" \
