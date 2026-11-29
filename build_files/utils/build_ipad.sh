@@ -18,8 +18,8 @@ build_dir="$source_dir/../build_ios"
 bundle_identifier="${BLENDER_IOS_BUNDLE_IDENTIFIER:-studio.osean.blender.ipad}"
 
 case "${1:-build}" in
-  configure|build) action="${1:-build}" ;;
-  *) fail "Usage: bash build_files/utils/build_ipad.sh [configure|build]" ;;
+  configure|build|compile) action="${1:-build}" ;;
+  *) fail "Usage: bash build_files/utils/build_ipad.sh [configure|build|compile]" ;;
 esac
 
 command -v cmake >/dev/null || fail "Install CMake and add it to PATH."
@@ -56,13 +56,15 @@ for library in lib/macos_arm64 lib/ios_arm64; do
 done
 
 sign_install=OFF
-if [[ "$action" == build ]]; then
+if [[ "$action" != configure ]]; then
   sign_install=ON
 fi
+# Blender's pinned iOS library pack contains a macOS NumPy build.
 cmake -S "$source_dir" -B "$build_dir" -G Xcode \
   -DAPPLE_TARGET_DEVICE=ios \
   -DCMAKE_BUILD_TYPE=Release \
   -DWITH_GTESTS=OFF \
+  -DWITH_PYTHON_INSTALL_NUMPY=OFF \
   -DCMAKE_INSTALL_PREFIX="$build_dir/package" \
   -DBLENDER_IOS_BUNDLE_IDENTIFIER="$bundle_identifier" \
   -DBLENDER_IOS_SKIP_INSTALL_SIGNING="$sign_install" \
@@ -79,5 +81,7 @@ xcodebuild -project "$project" -target install -configuration Release -sdk iphon
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
 
 app="$build_dir/package/Blender.app"
-python3 build_files/utils/verify_ipad_bundle.py "$app" "$bundle_identifier"
+if [[ "$action" == build ]]; then
+  python3 build_files/utils/verify_ipad_bundle.py "$app" "$bundle_identifier"
+fi
 echo "Unsigned iPad build: $app"

@@ -20,20 +20,26 @@ jobs:
       - name: Ensure Metal toolchain is installed
         run: xcrun --sdk iphoneos --find metal || xcodebuild -downloadComponent MetalToolchain
 
-      - name: Build and verify unsigned iPad app
+      - name: Compile and stage unsigned iPad app
         shell: bash
         run: |
           set -o pipefail
-          bash build_files/utils/build_ipad.sh 2>&1 | tee ipad-build.log
+          bash build_files/utils/build_ipad.sh compile 2>&1 | tee ipad-build.log
 
       - name: Package unsigned app
+        id: package
         run: |
           mkdir -p ipad-artifacts ../build_ios/ipa/Payload
           ditto ../build_ios/package/Blender.app ../build_ios/ipa/Payload/Blender.app
           ditto -c -k --keepParent ../build_ios/ipa/Payload ipad-artifacts/Blender-iPad-unsigned.ipa
-          shasum -a 256 ipad-artifacts/Blender-iPad-unsigned.ipa
+          unzip -tq ipad-artifacts/Blender-iPad-unsigned.ipa
+          (cd ipad-artifacts && shasum -a 256 Blender-iPad-unsigned.ipa > SHA256SUMS.txt)
           git log -1 --format='%H' > ipad-artifacts/source-revision.txt
           git submodule status -- lib/macos_arm64 lib/ios_arm64 >> ipad-artifacts/source-revision.txt
+
+      - name: Verify iPadOS 17 and native library compatibility
+        id: verify
+        run: python3 build_files/utils/verify_ipad_bundle.py ../build_ios/package/Blender.app studio.osean.blender.ipad
 
       - name: Upload build
         uses: actions/upload-artifact@v4
@@ -42,6 +48,15 @@ jobs:
           path: ipad-artifacts
           if-no-files-found: error
           retention-days: 14
+
+      - name: Preserve the unverified package for diagnostics
+        if: failure() && steps.package.outcome == 'success' && steps.verify.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Blender-iPad-unverified
+          path: ipad-artifacts
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Upload build log
         if: always()

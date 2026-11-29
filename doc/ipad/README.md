@@ -20,6 +20,8 @@ The script pulls Blender assets from Blender Projects, checks out both library r
 
 Download the IPA from the successful GitHub Actions run. Use AltStore Classic and AltServer for Windows to provision and install the IPA with your Apple Account. Keep the iPad connected for the first install and enable Developer Mode when iPadOS prompts you. Then test the default cube, viewport, object editing, and a save/reopen cycle. This install path needs an on-device test with the full Blender bundle. [AltStore Windows instructions](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) · [Apple Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device)
 
+This test build omits NumPy because the copy in Blender's pinned iOS library pack was built for macOS. Add-ons that import NumPy, including FBX and glTF import and export, are pending an iPad-compatible NumPy build. Use a `.blend` file for the first test.
+
 ## Install a development build
 
 1. Run `bash build_files/utils/build_ipad.sh configure` and open `../build_ios/Blender.xcodeproj`.
