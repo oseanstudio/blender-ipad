@@ -1654,11 +1654,22 @@ elseif(APPLE)
 
   if(WITH_APPLE_CROSSPLATFORM)
     MESSAGE(STATUS "-- CONFIGURING IOS PLIST -- ")
+    set(BLENDER_IOS_BUNDLE_IDENTIFIER "org.blenderfoundation.blender" CACHE STRING
+      "Bundle identifier for the iOS app")
+    option(WITH_IOS_INCREASED_MEMORY_LIMIT "Request the iOS increased memory limit capability" ON)
+    option(BLENDER_IOS_SKIP_INSTALL_SIGNING "Skip signing libraries during an unsigned iOS install" OFF)
     set_target_properties(blender PROPERTIES
       MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_SOURCEDIR}/Info.plist
+      MACOSX_BUNDLE_GUI_IDENTIFIER "${BLENDER_IOS_BUNDLE_IDENTIFIER}"
       MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
       MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
+      XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${BLENDER_IOS_BUNDLE_IDENTIFIER}"
     )
+    if(WITH_IOS_INCREASED_MEMORY_LIMIT AND APPLE_TARGET_DEVICE STREQUAL "ios")
+      set_target_properties(blender PROPERTIES
+        XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_SOURCE_DIR}/release/ios/entitlements.plist"
+      )
+    endif()
 
     set(allresources ${storyboards})
     set_target_properties(blender PROPERTIES RESOURCE "${allresources}")
@@ -1754,7 +1765,7 @@ elseif(APPLE)
       FILES ${PLATFORM_BUNDLED_LIBRARIES}
       DESTINATION ${TARGETDIR_LIB}
     )
-    if(WITH_APPLE_CROSSPLATFORM)
+    if(WITH_APPLE_CROSSPLATFORM AND NOT BLENDER_IOS_SKIP_INSTALL_SIGNING)
       message(STATUS "IOS_FIXME: PLATFORM_BUNDLED_LIBRARIES=${PLATFORM_BUNDLED_LIBRARIES}")
       # Ensure dylibs are signed. We extract the codesigning identity from the system and format it correctly for the signing call.
       set(EXTRACT_CODESIGN_IDENTITY_CMD "

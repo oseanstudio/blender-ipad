@@ -44,30 +44,79 @@ void WM_main_loop_body(bContext *C);
 int main_ios_callback(int argc, const char **argv);
 
 @interface IOSAppDelegate : UIResponder <UIApplicationDelegate>
-
-@property(strong, nonatomic) UIWindow *window;
-
 @end
 
 @implementation IOSAppDelegate
+@end
 
-- (BOOL)application:(UIApplication *)application
-    didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+@interface IOSSceneDelegate : UIResponder <UIWindowSceneDelegate>
+@end
+
+/* UIKit calls the scene delegate and creates GHOST windows on the main thread. */
+static UIWindowScene *blender_window_scene = nil;
+
+UIWindowScene *GHOST_iosWindowScene()
 {
-  main_ios_callback(argc, argv);
-
-  return YES;
+  return blender_window_scene;
 }
 
-- (BOOL)application:(UIApplication *)application
-            openURL:(NSURL *)url
-            options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options
+static CGRect scene_bounds(UIWindowScene *scene)
 {
-  GHOST_SystemIOS *system = static_cast<GHOST_SystemIOS *>(GHOST_ISystem::getSystem());
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+  if (@available(iOS 26.0, *)) {
+    return scene.effectiveGeometry.coordinateSpace.bounds;
+  }
+#endif
+  return scene.coordinateSpace.bounds;
+}
 
-  system->handleOpenDocumentRequest(url.path);
+@implementation IOSSceneDelegate
 
-  return YES;
+- (void)scene:(UIScene *)scene
+    willConnectToSession:(UISceneSession *)session
+                 options:(UISceneConnectionOptions *)connectionOptions
+{
+  if (![scene isKindOfClass:[UIWindowScene class]]) {
+    return;
+  }
+
+  blender_window_scene = (UIWindowScene *)scene;
+  static bool started = false;
+  if (!started) {
+    started = true;
+    main_ios_callback(argc, argv);
+  }
+  else if (auto *system = static_cast<GHOST_SystemIOS *>(GHOST_ISystem::getSystem())) {
+    /* A backgrounded scene can reconnect while the Blender process is still running. */
+    for (GHOST_IWindow *window : system->getWindowManager()->getWindows()) {
+      static_cast<GHOST_WindowIOS *>(window)->rootWindow.windowScene = blender_window_scene;
+    }
+    if (GHOST_WindowIOS *active_window = system->current_active_window_) {
+      [active_window->rootWindow makeKeyAndVisible];
+    }
+  }
+
+  [self scene:scene openURLContexts:connectionOptions.URLContexts];
+}
+
+- (void)sceneDidDisconnect:(UIScene *)scene
+{
+  if (scene == blender_window_scene) {
+    blender_window_scene = nil;
+  }
+}
+
+- (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts
+{
+  auto *system = static_cast<GHOST_SystemIOS *>(GHOST_ISystem::getSystem());
+  if (scene != blender_window_scene || !system) {
+    return;
+  }
+  for (UIOpenURLContext *context in URLContexts) {
+    if (context.URL.isFileURL) {
+      system->handleOpenDocumentRequest(context.URL.path);
+    }
+  }
 }
 
 @end
@@ -459,8 +508,9 @@ uint8_t GHOST_SystemIOS::getNumDisplays() const
 
 void GHOST_SystemIOS::getMainDisplayDimensions(uint32_t &width, uint32_t &height) const
 {
-  CGRect screenRect = [[UIScreen mainScreen] bounds];
-  CGFloat scaling_fac = [UIScreen mainScreen].scale;
+  UIWindowScene *scene = GHOST_iosWindowScene();
+  CGRect screenRect = scene ? scene_bounds(scene) : [UIScreen mainScreen].bounds;
+  CGFloat scaling_fac = (scene ? scene.screen : [UIScreen mainScreen]).scale;
   CGFloat screenWidth = screenRect.size.width * scaling_fac;
   CGFloat screenHeight = screenRect.size.height * scaling_fac;
 
@@ -495,8 +545,11 @@ GHOST_IWindow *GHOST_SystemIOS::createWindow(const char *title,
   GHOST_IWindow *window = nullptr;
   @autoreleasepool {
 
-    /* Create window at native size. */
-    CGRect bounds = [[UIScreen mainScreen] bounds];
+    UIWindowScene *scene = GHOST_iosWindowScene();
+    if (!scene) {
+      return nullptr;
+    }
+    CGRect bounds = scene_bounds(scene);
 
     window = (GHOST_IWindow *)new GHOST_WindowIOS(this,
                                                   title,
