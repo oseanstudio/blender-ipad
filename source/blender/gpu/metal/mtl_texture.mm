@@ -673,7 +673,6 @@ void gpu::MTLTexture::update_sub(
 
     /* Prepare command encoders. */
     id<MTLBlitCommandEncoder> blit_encoder = nil;
-    id<MTLComputeCommandEncoder> compute_encoder = nil;
     id<MTLTexture> staging_texture = nil;
     id<MTLTexture> texture_handle = nil;
 
@@ -694,8 +693,7 @@ void gpu::MTLTexture::update_sub(
       }
     }
     else {
-      compute_encoder = ctx->main_command_buffer.ensure_begin_compute_encoder();
-      BLI_assert(compute_encoder != nil);
+      ctx->main_command_buffer.ensure_begin_compute_encoder();
 
       /* For compute, we should use a stating texture to avoid texture write usage,
        * if it has not been specified for the texture. Using shader-write disables
@@ -791,9 +789,7 @@ void gpu::MTLTexture::update_sub(
             cs.bind_compute_bytes(&params, sizeof(params), 0);
             cs.bind_compute_buffer(staging_buffer, 0, 1);
             cs.bind_compute_texture(texture_handle, 0);
-            [compute_encoder
-                      dispatchThreads:MTLSizeMake(extent[0], 1, 1) /* Width, Height, Layer */
-                threadsPerThreadgroup:MTLSizeMake(64, 1, 1)];
+            cs.dispatch_threads(MTLSizeMake(extent[0], 1, 1), MTLSizeMake(64, 1, 1));
           }
           else if (type_ == GPU_TEXTURE_1D_ARRAY) {
             id<MTLComputePipelineState> pso = texture_update_1d_array_get_kernel(
@@ -811,9 +807,7 @@ void gpu::MTLTexture::update_sub(
             cs.bind_compute_bytes(&params, sizeof(params), 0);
             cs.bind_compute_buffer(staging_buffer, 0, 1);
             cs.bind_compute_texture(texture_handle, 0);
-            [compute_encoder
-                      dispatchThreads:MTLSizeMake(extent[0], extent[1], 1) /* Width, layers, nil */
-                threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+            cs.dispatch_threads(MTLSizeMake(extent[0], extent[1], 1), MTLSizeMake(8, 8, 1));
           }
         }
       } break;
@@ -878,10 +872,7 @@ void gpu::MTLTexture::update_sub(
             cs.bind_compute_bytes(&params, sizeof(params), 0);
             cs.bind_compute_buffer(staging_buffer, 0, 1);
             cs.bind_compute_texture(texture_handle, 0);
-            [compute_encoder
-                      dispatchThreads:MTLSizeMake(
-                                          extent[0], extent[1], 1) /* Width, Height, Layer */
-                threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+            cs.dispatch_threads(MTLSizeMake(extent[0], extent[1], 1), MTLSizeMake(8, 8, 1));
           }
           else if (type_ == GPU_TEXTURE_2D_ARRAY) {
             id<MTLComputePipelineState> pso = texture_update_2d_array_get_kernel(
@@ -899,10 +890,7 @@ void gpu::MTLTexture::update_sub(
             cs.bind_compute_bytes(&params, sizeof(params), 0);
             cs.bind_compute_buffer(staging_buffer, 0, 1);
             cs.bind_compute_texture(texture_handle, 0);
-            [compute_encoder dispatchThreads:MTLSizeMake(extent[0],
-                                                         extent[1],
-                                                         extent[2]) /* Width, Height, Layer */
-                       threadsPerThreadgroup:MTLSizeMake(4, 4, 4)];
+            cs.dispatch_threads(MTLSizeMake(extent[0], extent[1], extent[2]), MTLSizeMake(4, 4, 4));
           }
         }
 
@@ -942,10 +930,7 @@ void gpu::MTLTexture::update_sub(
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(staging_buffer, 0, 1);
           cs.bind_compute_texture(texture_handle, 0);
-          [compute_encoder
-                    dispatchThreads:MTLSizeMake(
-                                        extent[0], extent[1], extent[2]) /* Width, Height, Depth */
-              threadsPerThreadgroup:MTLSizeMake(4, 4, 4)];
+          cs.dispatch_threads(MTLSizeMake(extent[0], extent[1], extent[2]), MTLSizeMake(4, 4, 4));
         }
       } break;
 
@@ -1408,8 +1393,7 @@ void gpu::MTLTexture::clear(eGPUDataFormat data_format, const void *data)
     id<MTLTexture> texture_handle = texture_;
 
     /* Begin compute encoder. */
-    id<MTLComputeCommandEncoder> compute_encoder =
-        ctx->main_command_buffer.ensure_begin_compute_encoder();
+    ctx->main_command_buffer.ensure_begin_compute_encoder();
 
     /* Perform clear operation based on texture type. */
     switch (type_) {
@@ -1429,8 +1413,7 @@ void gpu::MTLTexture::clear(eGPUDataFormat data_format, const void *data)
         cs.bind_compute_bytes(&params, sizeof(params), 0);
         cs.bind_compute_bytes(data, clear_data_size, 1);
         cs.bind_compute_texture(texture_handle, 0);
-        [compute_encoder dispatchThreads:MTLSizeMake(w_, 1, 1) /* Width, Height, Layer */
-                   threadsPerThreadgroup:MTLSizeMake(64, 1, 1)];
+        cs.dispatch_threads(MTLSizeMake(w_, 1, 1), MTLSizeMake(64, 1, 1));
       } break;
       case GPU_TEXTURE_1D_ARRAY: {
         id<MTLComputePipelineState> pso = texture_update_1d_array_get_kernel(
@@ -1448,8 +1431,7 @@ void gpu::MTLTexture::clear(eGPUDataFormat data_format, const void *data)
         cs.bind_compute_bytes(&params, sizeof(params), 0);
         cs.bind_compute_bytes(data, clear_data_size, 1);
         cs.bind_compute_texture(texture_handle, 0);
-        [compute_encoder dispatchThreads:MTLSizeMake(w_, h_, 1) /* Width, layers, nil */
-                   threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+        cs.dispatch_threads(MTLSizeMake(w_, h_, 1), MTLSizeMake(8, 8, 1));
       } break;
       default: {
         MTL_LOG_ERROR(
@@ -1740,8 +1722,7 @@ void gpu::MTLTexture::read_internal(int mip,
         else {
 
           /* Use Compute READ. */
-          id<MTLComputeCommandEncoder> compute_encoder =
-              ctx->main_command_buffer.ensure_begin_compute_encoder();
+          ctx->main_command_buffer.ensure_begin_compute_encoder();
           id<MTLComputePipelineState> pso = texture_read_1d_get_kernel(
               compute_specialization_kernel);
           TextureReadParams params = {
@@ -1756,8 +1737,7 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder dispatchThreads:MTLSizeMake(width, 1, 1) /* Width, Height, Layer */
-                     threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+          cs.dispatch_threads(MTLSizeMake(width, 1, 1), MTLSizeMake(64, 1, 1));
           copy_successful = true;
         }
       } break;
@@ -1790,8 +1770,7 @@ void gpu::MTLTexture::read_internal(int mip,
         }
         else {
           /* Use Compute READ. */
-          id<MTLComputeCommandEncoder> compute_encoder =
-              ctx->main_command_buffer.ensure_begin_compute_encoder();
+          ctx->main_command_buffer.ensure_begin_compute_encoder();
           id<MTLComputePipelineState> pso = texture_read_1d_array_get_kernel(
               compute_specialization_kernel);
           TextureReadParams params = {
@@ -1806,8 +1785,7 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder dispatchThreads:MTLSizeMake(width, height, 1) /* Width, Height, Layer */
-                     threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+          cs.dispatch_threads(MTLSizeMake(width, height, 1), MTLSizeMake(8, 8, 1));
           copy_successful = true;
         }
       } break;
@@ -1833,8 +1811,7 @@ void gpu::MTLTexture::read_internal(int mip,
         else {
 
           /* Use Compute READ. */
-          id<MTLComputeCommandEncoder> compute_encoder =
-              ctx->main_command_buffer.ensure_begin_compute_encoder();
+          ctx->main_command_buffer.ensure_begin_compute_encoder();
           id<MTLComputePipelineState> pso = texture_read_2d_get_kernel(
               compute_specialization_kernel);
           TextureReadParams params = {
@@ -1849,8 +1826,7 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder dispatchThreads:MTLSizeMake(width, height, 1) /* Width, Height, Layer */
-                     threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+          cs.dispatch_threads(MTLSizeMake(width, height, 1), MTLSizeMake(8, 8, 1));
           copy_successful = true;
         }
       } break;
@@ -1883,8 +1859,7 @@ void gpu::MTLTexture::read_internal(int mip,
         else {
 
           /* Use Compute READ */
-          id<MTLComputeCommandEncoder> compute_encoder =
-              ctx->main_command_buffer.ensure_begin_compute_encoder();
+          ctx->main_command_buffer.ensure_begin_compute_encoder();
           id<MTLComputePipelineState> pso = texture_read_2d_array_get_kernel(
               compute_specialization_kernel);
           TextureReadParams params = {
@@ -1899,9 +1874,7 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder
-                    dispatchThreads:MTLSizeMake(width, height, depth) /* Width, Height, Layer */
-              threadsPerThreadgroup:MTLSizeMake(8, 8, 1)];
+          cs.dispatch_threads(MTLSizeMake(width, height, depth), MTLSizeMake(8, 8, 1));
           copy_successful = true;
         }
       } break;
@@ -1927,8 +1900,7 @@ void gpu::MTLTexture::read_internal(int mip,
         else {
 
           /* Use Compute READ. */
-          id<MTLComputeCommandEncoder> compute_encoder =
-              ctx->main_command_buffer.ensure_begin_compute_encoder();
+          ctx->main_command_buffer.ensure_begin_compute_encoder();
           id<MTLComputePipelineState> pso = texture_read_3d_get_kernel(
               compute_specialization_kernel);
           TextureReadParams params = {
@@ -1943,9 +1915,7 @@ void gpu::MTLTexture::read_internal(int mip,
           cs.bind_compute_bytes(&params, sizeof(params), 0);
           cs.bind_compute_buffer(destination_buffer, 0, 1);
           cs.bind_compute_texture(read_texture, 0);
-          [compute_encoder
-                    dispatchThreads:MTLSizeMake(width, height, depth) /* Width, Height, Layer */
-              threadsPerThreadgroup:MTLSizeMake(4, 4, 4)];
+          cs.dispatch_threads(MTLSizeMake(width, height, depth), MTLSizeMake(4, 4, 4));
           copy_successful = true;
         }
       } break;

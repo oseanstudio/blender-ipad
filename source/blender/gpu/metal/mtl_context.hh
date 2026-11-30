@@ -173,6 +173,9 @@ class MTLComputeState {
   /* PSO Binding. */
   void bind_pso(id<MTLComputePipelineState> pso);
 
+  /* The kernel must discard threads outside the grid on GPUs with uniform threadgroups. */
+  void dispatch_threads(MTLSize grid_size, MTLSize threadgroup_size);
+
   /* Texture Binding (ComputeCommandEncoder). */
   void bind_compute_texture(id<MTLTexture> tex, uint slot);
   /* Sampler Binding (ComputeCommandEncoder). */

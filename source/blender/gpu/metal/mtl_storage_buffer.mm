@@ -304,15 +304,15 @@ void MTLStorageBuf::clear(uint32_t clear_value)
     else {
       /* We need a special compute routine to update 32 bit values efficiently. */
       id<MTLComputePipelineState> pso = ctx->get_compute_utils().get_buffer_clear_pso();
-      id<MTLComputeCommandEncoder> compute_encoder =
-          ctx->main_command_buffer.ensure_begin_compute_encoder();
+      ctx->main_command_buffer.ensure_begin_compute_encoder();
 
+      const uint32_t value_count = uint32_t(size_in_bytes_ / sizeof(uint32_t));
+      const uint32_t params[] = {clear_value, value_count};
       MTLComputeState &cs = ctx->main_command_buffer.get_compute_state();
       cs.bind_pso(pso);
-      cs.bind_compute_bytes(&clear_value, sizeof(uint32_t), 0);
+      cs.bind_compute_bytes(params, sizeof(params), 0);
       cs.bind_compute_buffer(metal_buffer_->get_metal_buffer(), 0, 1);
-      [compute_encoder dispatchThreads:MTLSizeMake(size_in_bytes_ / sizeof(uint32_t), 1, 1)
-                 threadsPerThreadgroup:MTLSizeMake(128, 1, 1)];
+      cs.dispatch_threads(MTLSizeMake(value_count, 1, 1), MTLSizeMake(128, 1, 1));
     }
   }
 }

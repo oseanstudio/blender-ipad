@@ -2610,12 +2610,15 @@ id<MTLComputePipelineState> MTLContextComputeUtils::get_buffer_clear_pso()
         "\
     struct BufferClearParams {\
       uint clear_value;\
+      uint value_count;\
     };\
     kernel void compute_buffer_clear(constant BufferClearParams &params [[buffer(0)]],\
                                      device uint32_t* output_data [[buffer(1)]],\
                                      uint position [[thread_position_in_grid]])\
     {\
-      output_data[position] = params.clear_value;\
+      if (position < params.value_count) {\
+        output_data[position] = params.clear_value;\
+      }\
     }";
     NSString *compute_buffer_clear_src = [NSString stringWithUTF8String:src];
 

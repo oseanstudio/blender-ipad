@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BLI_math_base.hh"
+
 #include "DNA_userdef_types.h"
 
 #include "mtl_backend.hh"
@@ -1094,6 +1096,23 @@ void MTLComputeState::bind_pso(id<MTLComputePipelineState> pso)
     [rec setComputePipelineState:pso];
     this->bound_pso = pso;
   }
+}
+
+void MTLComputeState::dispatch_threads(MTLSize grid_size, MTLSize threadgroup_size)
+{
+  id<MTLComputeCommandEncoder> encoder = cmd.get_active_compute_command_encoder();
+  BLI_assert(encoder != nil);
+#if !MTL_BACKEND_DESKTOP
+  if (![ctx.device supportsFamily:MTLGPUFamilyApple4]) {
+    const MTLSize group_count = MTLSizeMake(
+        divide_ceil_ul(grid_size.width, threadgroup_size.width),
+        divide_ceil_ul(grid_size.height, threadgroup_size.height),
+        divide_ceil_ul(grid_size.depth, threadgroup_size.depth));
+    [encoder dispatchThreadgroups:group_count threadsPerThreadgroup:threadgroup_size];
+    return;
+  }
+#endif
+  [encoder dispatchThreads:grid_size threadsPerThreadgroup:threadgroup_size];
 }
 
 /** \} */

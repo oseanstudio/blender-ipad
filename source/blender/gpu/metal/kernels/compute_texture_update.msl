@@ -65,6 +65,17 @@ kernel void compute_texture_update(constant TextureUpdateParams &params [[buffer
                                    [[texture(0)]],
                                    POSITION_TYPE position [[thread_position_in_grid]])
 {
+  /* Uniform threadgroups can extend past the update region. */
+#if DIMS == 1
+  const bool outside = position >= uint(params.extent[0]);
+#elif DIMS == 2
+  const bool outside = any(position >= uint2(params.extent[0], params.extent[1]));
+#elif DIMS == 3
+  const bool outside = any(position >= uint3(params.extent[0], params.extent[1], params.extent[2]));
+#endif
+  if (outside) {
+    return;
+  }
 
 /* 1D TEXTURE */
 #if TEX_TYPE == GPU_TEXTURE_1D
